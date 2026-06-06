@@ -84,3 +84,11 @@ export async function getAllAffectations(): Promise<Affectation[]> {
   const snap = await getDocs(collection(db, COL_AFF))
   return snap.docs.map(d => ({ id: d.id, ...d.data() } as Affectation))
 }
+
+export async function getAffectationsParCage(idCage: string): Promise<Affectation[]> {
+  const q = query(collection(db, COL_AFF), where('idCage', '==', idCage))
+  const snap = await getDocs(q)
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() } as Affectation))
+    .sort((a, b) => b.dateDebut.localeCompare(a.dateDebut))
+}
