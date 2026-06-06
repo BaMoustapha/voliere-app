@@ -6,6 +6,12 @@ import { getPigeons } from '@/lib/firestore/pigeons'
 import { getCouples } from '@/lib/firestore/couples'
 import { getCages, getAllAffectations } from '@/lib/firestore/cages'
 import { getSorties } from '@/lib/firestore/sorties'
+import { getReproductions } from '@/lib/firestore/reproductions'
+import { EvolutionChart }     from '@/components/stats/EvolutionChart'
+import { ReproductionsChart } from '@/components/stats/ReproductionsChart'
+import { SortiesChart }       from '@/components/stats/SortiesChart'
+import { CouplesTable }       from '@/components/stats/CouplesTable'
+import type { Pigeon, Couple, Sortie, Reproduction } from '@/types'
 
 interface Stats {
   totalPigeons: number; pigeonsActifs: number; couplesActifs: number
@@ -16,22 +22,30 @@ interface Stats {
 export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
+  const [reproductions, setReproductions] = useState<Reproduction[]>([])
+  const [pigeons,       setPigeons]       = useState<Pigeon[]>([])
+  const [couples,       setCouples]       = useState<Couple[]>([])
+  const [sorties,       setSorties]       = useState<Sortie[]>([])
 
   const load = useCallback(() => {
-    Promise.all([getPigeons(), getCouples(), getCages(), getSorties(), getAllAffectations()])
-      .then(([pigeons, couples, cages, sorties, affs]) => {
+    Promise.all([getPigeons(), getCouples(), getCages(), getSorties(), getAllAffectations(), getReproductions()])
+      .then(([pigs, couplesData, cages, sortiesData, affs, repros]) => {
         const occupiedIds = new Set(affs.filter(a => !a.dateFin).map(a => a.idCage))
         const moisCourant = new Date().toISOString().slice(0, 7)
+        setPigeons(pigs)
+        setCouples(couplesData)
+        setSorties(sortiesData)
+        setReproductions(repros)
         setStats({
-          totalPigeons:   pigeons.length,
-          pigeonsActifs:  pigeons.filter(p => p.statut === 'actif').length,
-          couplesActifs:  couples.filter(c => c.statut === 'actif').length,
+          totalPigeons:   pigs.length,
+          pigeonsActifs:  pigs.filter(p => p.statut === 'actif').length,
+          couplesActifs:  couplesData.filter(c => c.statut === 'actif').length,
           cagesLibres:    cages.filter(c => !occupiedIds.has(c.id!)).length,
           cagesTotal:     cages.length,
-          nbVentes:       sorties.filter(s => s.type === 'vente').length,
-          totalVentes:    sorties.filter(s => s.type === 'vente' && s.prix)
+          nbVentes:       sortiesData.filter(s => s.type === 'vente').length,
+          totalVentes:    sortiesData.filter(s => s.type === 'vente' && s.prix)
             .reduce((sum, s) => sum + (s.prix ?? 0), 0),
-          sortiesCeMois:  sorties.filter(s => s.dateSortie.startsWith(moisCourant)).length,
+          sortiesCeMois:  sortiesData.filter(s => s.dateSortie.startsWith(moisCourant)).length,
         })
       })
       .catch(() => {})
@@ -110,6 +124,16 @@ export default function DashboardPage() {
                 <div className="text-white font-medium">Sorties</div>
                 <div className="text-gray-500 text-xs mt-0.5">Ventes, décès, pertes</div>
               </Link>
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <h2 className="text-lg font-semibold text-white mb-4">Statistiques</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <EvolutionChart pigeons={pigeons} />
+              <ReproductionsChart reproductions={reproductions} />
+              <SortiesChart sorties={sorties} />
+              <CouplesTable couples={couples} pigeons={pigeons} reproductions={reproductions} />
             </div>
           </div>
         </>
