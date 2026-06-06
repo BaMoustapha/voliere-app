@@ -6,6 +6,7 @@ import { getReproductions } from '@/lib/firestore/reproductions'
 import { getCouples } from '@/lib/firestore/couples'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import type { Reproduction, Couple, Pigeon } from '@/types'
+import { telechargerCsv } from '@/lib/csv'
 
 export default function ReproductionsPage() {
   const router  = useRouter()
@@ -39,6 +40,19 @@ export default function ReproductionsPage() {
           <h1 className="text-2xl font-bold text-white">Reproductions</h1>
           <p className="text-gray-400 text-sm mt-1">{repros.length} reproduction(s) enregistrée(s)</p>
         </div>
+        <button
+          onClick={() => telechargerCsv('reproductions.csv',
+            ['Couple', 'Ponte', 'Éclosion', 'Jeunes'],
+            repros.map(r => [
+              nomCouple(r.idCouple),
+              r.datePonte,
+              r.dateEclosion ?? '',
+              String(r.nbJeunes),
+            ])
+          )}
+          className="bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-gray-700">
+          ↓ CSV
+        </button>
       </div>
       {loading ? <div className="text-center text-gray-500 py-20">Chargement…</div>
       : repros.length === 0 ? (
