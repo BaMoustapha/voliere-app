@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import { Input } from '@/components/ui/Input'
+import { telechargerCsv } from '@/lib/csv'
 import type { Pigeon } from '@/types'
 
 type SortField = 'nom' | 'idBague' | 'dateNaissance' | 'statut'
@@ -58,10 +59,20 @@ export default function PigeonsPage() {
           <h1 className="text-2xl font-bold text-white">Pigeons</h1>
           <p className="text-gray-400 text-sm mt-1">{pigeons.length} pigeon(s) enregistré(s)</p>
         </div>
-        <Link href="/pigeons/nouveau"
-          className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-          + Nouveau pigeon
-        </Link>
+        <div className="flex gap-2">
+          <button
+            onClick={() => telechargerCsv('pigeons.csv',
+              ['Bague', 'Nom', 'Sexe', 'Race', 'Couleur', 'Naissance', 'Statut'],
+              affichés.map(p => [p.idBague, p.nom, p.sexe === 'M' ? 'Mâle' : 'Femelle', p.race, p.couleur, p.dateNaissance, p.statut])
+            )}
+            className="bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-gray-700">
+            ↓ CSV
+          </button>
+          <Link href="/pigeons/nouveau"
+            className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            + Nouveau pigeon
+          </Link>
+        </div>
       </div>
       <div className="flex gap-3 mb-5">
         <Input type="text" placeholder="Rechercher par nom ou bague…"
