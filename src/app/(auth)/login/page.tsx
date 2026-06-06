@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { login } from '@/lib/auth'
 import { Input } from '@/components/ui/Input'
 
@@ -18,6 +19,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(email, password)
+      document.cookie = 'session=1; path=/; max-age=86400; SameSite=Strict'
       router.push('/pigeons')
     } catch {
       setError('Email ou mot de passe incorrect.')
@@ -56,6 +58,10 @@ export default function LoginPage() {
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
         </form>
+        <p className="text-center text-gray-500 text-sm mt-6">
+          Pas de compte ?{' '}
+          <Link href="/inscription" className="text-blue-400 hover:text-blue-300">S'inscrire</Link>
+        </p>
       </div>
     </div>
   )
