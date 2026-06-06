@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { getCage, getAffectationActive, affecterCage, libererCage, updateCage, supprimerCage } from '@/lib/firestore/cages'
+import { getCage, getAffectationActive, affecterCage, libererCage, updateCage, supprimerCage, getAffectationsParCage } from '@/lib/firestore/cages'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import { getCouplesActifs } from '@/lib/firestore/couples'
 import { Input, Select } from '@/components/ui/Input'
@@ -26,13 +26,17 @@ export default function CageDetailPage() {
   const [dateDebut,     setDateDebut]     = useState('')
   const [saving,        setSaving]        = useState(false)
   const [confirm,       setConfirm]       = useState<{ message: string; action: () => void } | null>(null)
+  const [historique,    setHistorique]    = useState<Affectation[]>([])
 
   const load = useCallback(async () => {
-    const [c, a, tousLesPigeons, cp] = await Promise.all([getCage(id), getAffectationActive(id), getPigeons(), getCouplesActifs()])
+    const [c, a, tousLesPigeons, cp, hist] = await Promise.all([
+      getCage(id), getAffectationActive(id), getPigeons(), getCouplesActifs(), getAffectationsParCage(id),
+    ])
     setCage(c); setAff(a)
     setPigeonsActifs(tousLesPigeons.filter(p => p.statut === 'actif'))
     setCouples(cp)
     const pm: Record<string, Pigeon> = {}; tousLesPigeons.forEach(p => { if (p.id) pm[p.id] = p }); setPigMap(pm)
+    setHistorique(hist.filter(h => h.dateFin))
     setLoading(false)
   }, [id])
 
@@ -161,6 +165,40 @@ export default function CageDetailPage() {
             <button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg text-sm">Sauvegarder</button>
           </div>
         </form>
+      )}
+
+      {historique.length > 0 && (
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+          <h2 className="text-white font-semibold mb-4">Historique des occupants</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-gray-400 text-left border-b border-gray-800">
+                  <th className="pb-2 font-medium">Occupant</th>
+                  <th className="pb-2 font-medium">Entrée</th>
+                  <th className="pb-2 font-medium">Sortie</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historique.map(h => {
+                  let label = '—'
+                  if (h.type === 'pigeon' && h.idPigeon) label = `🕊️ ${pigMap[h.idPigeon]?.nom ?? 'Pigeon'}`
+                  if (h.type === 'couple' && h.idCouple) {
+                    const c = couples.find(cp => cp.id === h.idCouple)
+                    label = c ? `💑 ${pigMap[c.idMale]?.nom ?? '?'} × ${pigMap[c.idFemelle]?.nom ?? '?'}` : '💑 Couple'
+                  }
+                  return (
+                    <tr key={h.id} className="border-b border-gray-800 last:border-0">
+                      <td className="py-2 text-white">{label}</td>
+                      <td className="py-2 text-gray-400">{h.dateDebut}</td>
+                      <td className="py-2 text-gray-400">{h.dateFin ?? '—'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </div>
   )
