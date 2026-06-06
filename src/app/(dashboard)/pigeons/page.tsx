@@ -5,10 +5,13 @@ import Link from 'next/link'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import { Input } from '@/components/ui/Input'
 import { telechargerCsv } from '@/lib/csv'
+import { Pagination } from '@/components/ui/Pagination'
 import type { Pigeon } from '@/types'
 
 type SortField = 'nom' | 'idBague' | 'dateNaissance' | 'statut'
 type SortDir   = 'asc' | 'desc'
+
+const PAGE_SIZE = 20
 
 const STATUT_BADGE: Record<string, string> = {
   actif: 'bg-green-900 text-green-300 border-green-700',
@@ -24,6 +27,7 @@ export default function PigeonsPage() {
   const [search,  setSearch]  = useState('')
   const [sortField, setSortField] = useState<SortField>('nom')
   const [sortDir,   setSortDir]   = useState<SortDir>('asc')
+  const [page, setPage] = useState(1)
 
   const load = useCallback(() => {
     getPigeons()
@@ -35,6 +39,7 @@ export default function PigeonsPage() {
   useEffect(() => { load() }, [load])
 
   function toggleSort(field: SortField) {
+    setPage(1)
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
     else { setSortField(field); setSortDir('asc') }
   }
@@ -51,6 +56,10 @@ export default function PigeonsPage() {
       return sortDir === 'asc' ? String(va).localeCompare(String(vb), 'fr') : String(vb).localeCompare(String(va), 'fr')
     })
   }, [pigeons, filtre, search, sortField, sortDir])
+
+  useEffect(() => { setPage(1) }, [search, filtre])
+
+  const affichésPaged = affichés.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -78,7 +87,7 @@ export default function PigeonsPage() {
         <Input type="text" placeholder="Rechercher par nom ou bague…"
           value={search} onChange={e => setSearch(e.target.value)} className="flex-1" />
         {['tous', 'actif', 'vendu', 'mort', 'perdu'].map(s => (
-          <button key={s} onClick={() => setFiltre(s)}
+          <button key={s} onClick={() => { setPage(1); setFiltre(s) }}
             className={`px-3 py-2 rounded-lg text-sm capitalize transition-colors
               ${filtre === s ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white border border-gray-700'}`}>
             {s}
@@ -107,7 +116,7 @@ export default function PigeonsPage() {
               </tr>
             </thead>
             <tbody>
-              {affichés.map((p, i) => (
+              {affichésPaged.map((p, i) => (
                 <tr key={p.id}
                   className={`border-b border-gray-800 hover:bg-gray-800 transition-colors ${i % 2 === 0 ? '' : 'bg-gray-900/50'}`}>
                   <td className="px-4 py-3 font-mono text-blue-400">{p.idBague}</td>
@@ -132,6 +141,7 @@ export default function PigeonsPage() {
           </table>
         </div>
       )}
+      <Pagination page={page} total={affichés.length} pageSize={PAGE_SIZE} onChange={setPage} />
     </div>
   )
 }
