@@ -104,10 +104,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
           <div className="p-3 border-t border-gray-800">
             <div className="text-xs text-gray-500 px-3 mb-2 truncate">{user.email}</div>
-            <button onClick={() => {
-              document.cookie = 'session=; path=/; max-age=0'
-              logout().then(() => router.push('/login')).catch(() => router.push('/login'))
-            }}
+            <button onClick={() => logout().then(() => router.push('/login'))}
               className="w-full text-left px-3 py-2 text-sm text-gray-400
                          hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors">
               Déconnexion
