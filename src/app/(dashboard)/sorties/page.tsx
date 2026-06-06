@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { getSorties } from '@/lib/firestore/sorties'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import type { Sortie, Pigeon } from '@/types'
+import { telechargerCsv } from '@/lib/csv'
 
 const TYPE_BADGE: Record<string, string> = {
   vente: 'bg-blue-900 text-blue-300 border-blue-700',
@@ -37,7 +38,28 @@ export default function SortiesPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-6"><h1 className="text-2xl font-bold text-white">Sorties</h1><p className="text-gray-400 text-sm mt-1">{sorties.length} sortie(s) enregistrée(s)</p></div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Sorties</h1>
+          <p className="text-gray-400 text-sm mt-1">{sorties.length} sortie(s) enregistrée(s)</p>
+        </div>
+        <button
+          onClick={() => telechargerCsv('sorties.csv',
+            ['Pigeon', 'Bague', 'Type', 'Date', 'Prix', 'Acheteur', 'Cause'],
+            affichées.map(s => [
+              pigeons[s.idPigeon]?.nom ?? '',
+              pigeons[s.idPigeon]?.idBague ?? '',
+              s.type,
+              s.dateSortie,
+              s.prix ? String(s.prix) : '',
+              s.acheteur ?? '',
+              s.cause ?? '',
+            ])
+          )}
+          className="bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-gray-700">
+          ↓ CSV
+        </button>
+      </div>
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: 'Ventes', count: sorties.filter(s=>s.type==='vente').length, color: 'text-blue-400',   extra: `${totalVentes.toLocaleString('fr-FR')} FCFA` },
