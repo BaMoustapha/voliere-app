@@ -6,12 +6,16 @@ import { getCouples } from '@/lib/firestore/couples'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import type { Couple, Pigeon } from '@/types'
 import { telechargerCsv } from '@/lib/csv'
+import { Pagination } from '@/components/ui/Pagination'
+
+const PAGE_SIZE = 20
 
 export default function CouplesPage() {
   const [couples, setCouples] = useState<Couple[]>([])
   const [pigeons, setPigeons] = useState<Record<string, Pigeon>>({})
   const [loading, setLoading] = useState(true)
   const [filtre,  setFiltre]  = useState<'tous' | 'actif' | 'inactif'>('tous')
+  const [page, setPage] = useState(1)
 
   const load = useCallback(() => {
     Promise.all([getCouples(), getPigeons()])
@@ -28,6 +32,7 @@ export default function CouplesPage() {
   useEffect(() => { load() }, [load])
 
   const affichés = couples.filter(c => filtre === 'tous' || c.statut === filtre)
+  const affichésPaged = affichés.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const nomPigeon = (id: string) => pigeons[id]?.nom ?? '—'
 
   return (
@@ -60,7 +65,7 @@ export default function CouplesPage() {
       </div>
       <div className="flex gap-3 mb-5">
         {(['tous', 'actif', 'inactif'] as const).map(s => (
-          <button key={s} onClick={() => setFiltre(s)}
+          <button key={s} onClick={() => { setPage(1); setFiltre(s) }}
             className={`px-3 py-2 rounded-lg text-sm capitalize transition-colors
               ${filtre === s ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white border border-gray-700'}`}>
             {s}
@@ -71,7 +76,7 @@ export default function CouplesPage() {
       : affichés.length === 0 ? <div className="text-center text-gray-500 py-20">Aucun couple trouvé.</div>
       : (
         <div className="space-y-3">
-          {affichés.map(c => (
+          {affichésPaged.map(c => (
             <Link key={c.id} href={`/couples/${c.id}`}
               className="block bg-gray-900 border border-gray-800 hover:border-gray-600 rounded-xl p-5 transition-colors">
               <div className="flex items-center justify-between">
@@ -89,6 +94,7 @@ export default function CouplesPage() {
           ))}
         </div>
       )}
+      <Pagination page={page} total={affichés.length} pageSize={PAGE_SIZE} onChange={setPage} />
     </div>
   )
 }
