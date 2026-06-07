@@ -1,5 +1,6 @@
 import {
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
   type User,
@@ -8,6 +9,11 @@ import { auth } from './firebase'
 
 export async function login(email: string, password: string): Promise<User> {
   const cred = await signInWithEmailAndPassword(auth, email, password)
+  return cred.user
+}
+
+export async function register(email: string, password: string): Promise<User> {
+  const cred = await createUserWithEmailAndPassword(auth, email, password)
   return cred.user
 }
 
