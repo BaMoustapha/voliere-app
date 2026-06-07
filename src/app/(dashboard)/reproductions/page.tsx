@@ -7,6 +7,9 @@ import { getCouples } from '@/lib/firestore/couples'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import type { Reproduction, Couple, Pigeon } from '@/types'
 import { telechargerCsv } from '@/lib/csv'
+import { Pagination } from '@/components/ui/Pagination'
+
+const PAGE_SIZE = 20
 
 export default function ReproductionsPage() {
   const router  = useRouter()
@@ -14,6 +17,7 @@ export default function ReproductionsPage() {
   const [couples, setCouples] = useState<Record<string, Couple>>({})
   const [pigeons, setPigeons] = useState<Record<string, Pigeon>>({})
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
 
   const load = useCallback(() => {
     async function fetch() {
@@ -26,6 +30,8 @@ export default function ReproductionsPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  const reprosPaged = repros.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   function nomCouple(idCouple: string) {
     const c = couples[idCouple]
@@ -73,7 +79,7 @@ export default function ReproductionsPage() {
               </tr>
             </thead>
             <tbody>
-              {repros.map((r, i) => (
+              {reprosPaged.map((r, i) => (
                 <tr key={r.id}
                   onClick={() => router.push(`/couples/${r.idCouple}`)}
                   className={`border-b border-gray-800 cursor-pointer hover:bg-gray-800 transition-colors ${i % 2 === 0 ? '' : 'bg-gray-900/50'}`}>
@@ -93,6 +99,7 @@ export default function ReproductionsPage() {
           </table>
         </div>
       )}
+      <Pagination page={page} total={repros.length} pageSize={PAGE_SIZE} onChange={setPage} />
     </div>
   )
 }
