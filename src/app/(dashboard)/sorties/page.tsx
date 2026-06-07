@@ -6,6 +6,9 @@ import { getSorties } from '@/lib/firestore/sorties'
 import { getPigeons } from '@/lib/firestore/pigeons'
 import type { Sortie, Pigeon } from '@/types'
 import { telechargerCsv } from '@/lib/csv'
+import { Pagination } from '@/components/ui/Pagination'
+
+const PAGE_SIZE = 20
 
 const TYPE_BADGE: Record<string, string> = {
   vente: 'bg-blue-900 text-blue-300 border-blue-700',
@@ -20,6 +23,7 @@ export default function SortiesPage() {
   const [pigeons, setPigeons] = useState<Record<string, Pigeon>>({})
   const [loading, setLoading] = useState(true)
   const [filtre,  setFiltre]  = useState<'tous' | 'vente' | 'deces' | 'perte'>('tous')
+  const [page, setPage] = useState(1)
 
   const load = useCallback(() => {
     Promise.all([getSorties(), getPigeons()])
@@ -34,6 +38,7 @@ export default function SortiesPage() {
   useEffect(() => { load() }, [load])
 
   const affichées = sorties.filter(s => filtre === 'tous' || s.type === filtre)
+  const affichéesPaged = affichées.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const totalVentes = sorties.filter(s => s.type === 'vente' && s.prix).reduce((sum, s) => sum + (s.prix ?? 0), 0)
 
   return (
@@ -75,7 +80,7 @@ export default function SortiesPage() {
       </div>
       <div className="flex gap-3 mb-5">
         {(['tous', 'vente', 'deces', 'perte'] as const).map(s => (
-          <button key={s} onClick={() => setFiltre(s)}
+          <button key={s} onClick={() => { setPage(1); setFiltre(s) }}
             className={`px-3 py-2 rounded-lg text-sm capitalize transition-colors ${filtre === s ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white border border-gray-700'}`}>
             {s === 'tous' ? 'Toutes' : s === 'deces' ? 'Décès' : s.charAt(0).toUpperCase() + s.slice(1)}
           </button>
@@ -94,7 +99,7 @@ export default function SortiesPage() {
               </tr>
             </thead>
             <tbody>
-              {affichées.map((s, i) => {
+              {affichéesPaged.map((s, i) => {
                 const pigeon = pigeons[s.idPigeon]
                 return (
                   <tr key={s.id} className={`border-b border-gray-800 ${i % 2 === 0 ? '' : 'bg-gray-900/50'}`}>
@@ -117,6 +122,7 @@ export default function SortiesPage() {
           </table>
         </div>
       )}
+      <Pagination page={page} total={affichées.length} pageSize={PAGE_SIZE} onChange={setPage} />
     </div>
   )
 }
